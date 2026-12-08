@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Waha Match</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --yellow: #FFDD46;
+        --ink: #000;
+        --sky: #53B5F9;
+        --lime: #75F94C;
+        --red: #E93323;
+        --gold: #FFC400;
+        --white: #fff;
+        --border: 3px solid #000;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Space Grotesk", system-ui, sans-serif;
+        font-weight: 700;
+        color: var(--white);
+        background: linear-gradient(180deg, #2a1e5c 0%, #17203f 100%);
+        min-height: 100vh;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .luck {
+        font-family: "Luckiest Guy", "Space Grotesk", sans-serif;
+        font-weight: 400;
+        letter-spacing: 0.02em;
+        -webkit-text-stroke: 2px #000;
+        paint-order: stroke fill;
+        text-shadow: 0 4px 0 #000;
+      }
+      .wrap {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 16px 14px 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      /* ---------- Header ---------- */
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .brand {
+        font-size: clamp(34px, 9vw, 56px);
+        line-height: 1;
+        margin: 0;
+        white-space: nowrap;
+      }
+      .brand .waha { color: var(--yellow); }
+      .brand .match { color: var(--white); }
+      .head-btns { display: flex; gap: 10px; flex-shrink: 0; }
+      .round-btn {
+        width: 48px; height: 48px;
+        min-height: 48px;
+        border-radius: 50%;
+        border: var(--border);
+        background: var(--white);
+        box-shadow: 0 4px 0 #000;
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer;
+        padding: 0;
+      }
+      .round-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #000; }
+      .round-btn svg { width: 24px; height: 24px; display: block; }
+      .round-btn:disabled { opacity: 0.45; cursor: default; }
+      .round-btn:disabled:active { transform: none; box-shadow: 0 4px 0 #000; }
+
+      /* ---------- HUD pills ---------- */
+      .hud {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: stretch;
+      }
+      .pill {
+        border: var(--border);
+        border-radius: 999px;
+        box-shadow: 0 4px 0 #000;
+        padding: 6px 16px 4px;
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        min-height: 44px;
+      }
+      .pill .lbl { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; }
+      .pill .val {
+        font-family: "Luckiest Guy", sans-serif;
+        font-size: 24px;
+        line-height: 1;
+        -webkit-text-stroke: 1.2px #000;
+        paint-order: stroke fill;
+        text-shadow: 0 2px 0 #000;
+      }
+      .pill.score { background: var(--yellow); color: #000; }
+      .pill.score .val { color: #000; -webkit-text-stroke: 0; text-shadow: none; }
+      .pill.combo { background: #241a4d; color: var(--white); }
+      .pill.combo .val { color: var(--lime); }
+      .pill.combo.hot .val { color: var(--yellow); }
+      .pill.time { background: var(--sky); color: #000; margin-left: auto; }
+      .pill.time .val { color: #000; -webkit-text-stroke: 0; text-shadow: none; }
+      .pill.time.danger { background: var(--red); color: #fff; animation: pulse 0.5s ease-in-out infinite alternate; }
+      .pill.time.danger .val { color: #fff; }
+      @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+      .best-line {
+        font-size: 14px;
+        color: var(--white);
+        display: flex; align-items: center; gap: 8px;
+      }
+      .best-line .val {
+        font-family: "Luckiest Guy", sans-serif;
+        color: var(--gold);
+        font-size: 20px;
+        -webkit-text-stroke: 1.2px #000;
+        paint-order: stroke fill;
+        text-shadow: 0 2px 0 #000;
+      }
+
+      /* ---------- Board ---------- */
+      #stage { position: relative; }
+      .board {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+      .card {
+        aspect-ratio: 1 / 1;
+        perspective: 700px;
+        background: none;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        min-height: 0;
+      }
+      .card-inner {
+        position: relative;
+        width: 100%; height: 100%;
+        transform-style: preserve-3d;
+        transition: transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
+      }
+      .card.flipped .card-inner { transform: rotateY(180deg); }
+      .face {
+        position: absolute; inset: 0;
+        border: 3px solid #000;
+        border-radius: 16px;
+        box-shadow: 0 5px 0 #000;
+        display: flex; align-items: center; justify-content: center;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        overflow: hidden;
+      }
+      .face.back { background: var(--yellow); }
+      .face.back img {
+        width: 86%; height: 86%;
+        object-fit: contain;
+        object-position: bottom center;
+        pointer-events: none;
+      }
+      .face.front {
+        background: var(--white);
+        transform: rotateY(180deg);
+      }
+      .face.front svg { width: 62%; height: 62%; display: block; }
+      .card.matched { cursor: default; }
+      .card.matched .face.front { background: var(--gold); }
+      .card.matched .card-inner { animation: matchPop 0.45s cubic-bezier(0.34, 1.8, 0.64, 1); }
+      @keyframes matchPop {
+        0% { transform: rotateY(180deg) scale(1); }
+        45% { transform: rotateY(180deg) scale(1.14); }
+        100% { transform: rotateY(180deg) scale(1); }
+      }
+      .card:not(.flipped):active .card-inner { transform: scale(0.94); }
+
+      /* ---------- FX layer ---------- */
+      #fx { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 5; }
+      .fx-ring {
+        position: absolute;
+        border: 4px solid var(--gold);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        animation: ringGrow 0.55s ease-out forwards;
+      }
+      @keyframes ringGrow {
+        from { width: 14px; height: 14px; opacity: 1; }
+        to { width: 130px; height: 130px; opacity: 0; }
+      }
+      .fx-star, .fx-dust {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        animation: flyOut 0.6s ease-out forwards;
+      }
+      .fx-star svg { display: block; }
+      .fx-dust { border-radius: 50%; background: rgba(255, 255, 255, 0.75); }
+      @keyframes flyOut {
+        from { opacity: 1; margin-left: 0; margin-top: 0; }
+        to { opacity: 0; margin-left: var(--dx); margin-top: var(--dy); }
+      }
+
+      /* ---------- Cheer popup ---------- */
+      #cheer {
+        position: absolute;
+        left: 50%; top: 50%;
+        transform: translate(-50%, -50%) scale(0);
+        z-index: 6;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      #cheer img {
+        width: 118px; height: auto;
+        filter: drop-shadow(0 5px 0 rgba(0,0,0,0.9));
+      }
+      #cheer .cheer-txt {
+        font-family: "Luckiest Guy", sans-serif;
+        font-size: 30px;
+        color: var(--lime);
+        -webkit-text-stroke: 2px #000;
+        paint-order: stroke fill;
+        text-shadow: 0 4px 0 #000;
+        margin-top: -8px;
+        white-space: nowrap;
+      }
+      #cheer.show { animation: cheerPop 0.95s cubic-bezier(0.34, 1.6, 0.64, 1) forwards; }
+      @keyframes cheerPop {
+        0% { transform: translate(-50%, -50%) scale(0) rotate(-8deg); }
+        30% { transform: translate(-50%, -56%) scale(1.15) rotate(3deg); }
+        55% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+        80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        100% { transform: translate(-50%, -64%) scale(0.92); opacity: 0; }
+      }
+
+      /* ---------- Overlays ---------- */
+      .overlay {
+        position: absolute; inset: 0;
+        z-index: 10;
+        background: rgba(16, 11, 38, 0.88);
+        border: 3px solid #000;
+        border-radius: 18px;
+        box-shadow: 0 6px 0 #000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 22px 18px;
+        text-align: center;
+      }
+      .overlay[hidden] { display: none; }
+      .overlay .hero-face { width: 128px; height: auto; }
+      .overlay h2 {
+        font-family: "Luckiest Guy", sans-serif;
+        font-weight: 400;
+        font-size: clamp(30px, 8vw, 44px);
+        margin: 0;
+        color: var(--white);
+        -webkit-text-stroke: 2px #000;
+        paint-order: stroke fill;
+        text-shadow: 0 4px 0 #000;
+        line-height: 1.05;
+      }
+      .overlay h2 .accent { color: var(--yellow); }
+      .overlay p { margin: 0; font-size: 16px; line-height: 1.45; max-width: 34ch; }
+      .big-btn {
+        font-family: "Luckiest Guy", sans-serif;
+        font-size: 26px;
+        background: var(--lime);
+        color: #000;
+        border: 3.5px solid #000;
+        border-radius: 999px;
+        box-shadow: 0 6px 0 #000;
+        padding: 12px 44px 8px;
+        cursor: pointer;
+        min-height: 56px;
+        letter-spacing: 0.03em;
+      }
+      .big-btn:active { transform: translateY(6px); box-shadow: 0 0 0 #000; }
+      .big-btn.sky { background: var(--sky); }
+      .count-num {
+        font-family: "Luckiest Guy", sans-serif;
+        font-size: clamp(72px, 22vw, 120px);
+        color: var(--yellow);
+        -webkit-text-stroke: 3px #000;
+        paint-order: stroke fill;
+        text-shadow: 0 8px 0 #000;
+        line-height: 1;
+        animation: countPop 0.55s cubic-bezier(0.34, 1.8, 0.64, 1);
+      }
+      @keyframes countPop {
+        from { transform: scale(0.3); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+      }
+      .rank-tag {
+        font-family: "Luckiest Guy", sans-serif;
+        font-size: 22px;
+        background: var(--red);
+        color: #fff;
+        border: var(--border);
+        border-radius: 999px;
+        box-shadow: 0 4px 0 #000;
+        padding: 7px 20px 3px;
+        -webkit-text-stroke: 1px #000;
+        paint-order: stroke fill;
+      }
+      .final-score {
+        font-family: "Luckiest Guy", sans-serif;
+        font-size: clamp(44px, 12vw, 64px);
+        color: var(--yellow);
+        -webkit-text-stroke: 2px #000;
+        paint-order: stroke fill;
+        text-shadow: 0 5px 0 #000;
+        line-height: 1;
+      }
+      .stats {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: min(300px, 100%);
+      }
+      .stat-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        background: #241a4d;
+        border: 2.5px solid #000;
+        border-radius: 12px;
+        box-shadow: 0 3px 0 #000;
+        padding: 8px 14px;
+        font-size: 15px;
+      }
+      .stat-row .sv {
+        font-family: "Luckiest Guy", sans-serif;
+        font-size: 20px;
+        color: var(--white);
+        -webkit-text-stroke: 1px #000;
+        paint-order: stroke fill;
+      }
+      .new-best {
+        font-family: "Luckiest Guy", sans-serif;
+        color: var(--gold);
+        font-size: 18px;
+        -webkit-text-stroke: 1px #000;
+        paint-order: stroke fill;
+        text-shadow: 0 2px 0 #000;
+      }
+      .new-best[hidden] { display: none; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .card-inner, #cheer.show, .count-num { animation-duration: 0.01s; transition-duration: 0.01s; }
+        .pill.time.danger { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1 class="brand luck"><span class="waha">WAHA</span> <span class="match">MATCH</span></h1>
+        <div class="head-btns">
+          <button class="round-btn" id="muteBtn" type="button" aria-label="Mute sound"></button>
+          <button class="round-btn" id="pauseBtn" type="button" aria-label="Pause game" disabled></button>
+        </div>
+      </header>
+
+      <div class="hud">
+        <div class="pill score"><span class="lbl">SCORE</span><span class="val" id="scoreVal">0</span></div>
+        <div class="pill combo" id="comboPill"><span class="lbl">COMBO</span><span class="val" id="comboVal">×0</span></div>
+        <div class="pill time" id="timePill"><span class="lbl">TIME</span><span class="val" id="timeVal">60</span></div>
+      </div>
+      <div class="best-line">BEST <span class="val" id="bestVal">0</span></div>
+
+      <div id="stage">
+        <div class="board" id="board"></div>
+        <div id="fx"></div>
+        <div id="cheer"><img id="cheerFace" alt="" /><div class="cheer-txt" id="cheerTxt">MATCH!</div></div>
+
+        <div class="overlay" id="startOverlay">
+          <img class="hero-face" id="startFace" alt="Waha smiling" />
+          <h2>FIND THE <span class="accent">8 PAIRS</span></h2>
+          <p>Tap a card to flip it. Match all 8 pairs before the 60 seconds run out.</p>
+          <button class="big-btn" id="playBtn" type="button">PLAY</button>
+        </div>
+
+        <div class="overlay" id="countOverlay" hidden>
+          <div class="count-num" id="countNum">3</div>
+        </div>
+
+        <div class="overlay" id="pauseOverlay" hidden>
+          <h2>PAUSED</h2>
+          <p>The clock is stopped. Your cards stay as they are.</p>
+          <button class="big-btn sky" id="resumeBtn" type="button">RESUME</button>
+        </div>
+
+        <div class="overlay" id="endOverlay" hidden>
+          <h2 id="endTitle">TIME UP</h2>
+          <div class="rank-tag" id="rankTag">RANK: ROOKIE</div>
+          <div class="final-score" id="finalScore">0</div>
+          <div class="new-best" id="newBest" hidden>NEW BEST</div>
+          <div class="stats">
+            <div class="stat-row"><span>Pairs found</span><span class="sv" id="statPairs">0 of 8</span></div>
+            <div class="stat-row"><span>Moves</span><span class="sv" id="statMoves">0</span></div>
+            <div class="stat-row"><span>Best score</span><span class="sv" id="statBest">0</span></div>
+          </div>
+          <button class="big-btn" id="againBtn" type="button">PLAY AGAIN</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+      var FACE_SRC = "data:image/webp;base64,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";
+
+      /* ---------- Icons: 8 pairs, drawn in the game palette ---------- */
+      function svgWrap(inner) {
+        return '<svg viewBox="0 0 64 64" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' + inner + "</svg>";
+      }
+      var ICONS = [
+        { name: "star", svg: svgWrap('<path d="M32 6 L39.5 24 L58 25.5 L43.5 37.5 L48 56 L32 45.5 L16 56 L20.5 37.5 L6 25.5 L24.5 24 Z" fill="#FFC400"/>') },
+        { name: "bolt", svg: svgWrap('<path d="M36 4 L14 36 L27 36 L24 60 L48 27 L34 27 Z" fill="#FFDD46"/>') },
+        { name: "heart", svg: svgWrap('<path d="M32 56 C10 40 6 26 12 16 C17 8 28 9 32 18 C36 9 47 8 52 16 C58 26 54 40 32 56 Z" fill="#E93323"/>') },
+        { name: "crown", svg: svgWrap('<path d="M8 46 L12 20 L24 32 L32 14 L40 32 L52 20 L56 46 Z M10 52 L54 52" fill="#FFC400"/>') },
+        { name: "gem", svg: svgWrap('<path d="M18 14 L46 14 L58 28 L32 56 L6 28 Z M6 28 L58 28 M32 56 L24 28 L32 14 L40 28 L32 56" fill="#53B5F9"/>') },
+        { name: "rocket", svg: svgWrap('<path d="M32 4 C42 12 46 24 44 38 L32 48 L20 38 C18 24 22 12 32 4 Z" fill="#E93323"/><circle cx="32" cy="24" r="6" fill="#53B5F9"/><path d="M20 38 L12 50 L22 46 M44 38 L52 50 L42 46 M28 50 L32 60 L36 50" fill="#FFDD46"/>') },
+        { name: "note", svg: svgWrap('<path d="M26 46 L26 14 L50 10 L50 40" fill="none"/><circle cx="19" cy="46" r="7" fill="#75F94C"/><circle cx="43" cy="40" r="7" fill="#75F94C"/><path d="M26 22 L50 18" fill="none"/>') },
+        { name: "sun", svg: svgWrap('<circle cx="32" cy="32" r="12" fill="#FFDD46"/><path d="M32 6 L32 14 M32 50 L32 58 M6 32 L14 32 M50 32 L58 32 M13 13 L19 19 M45 45 L51 51 M51 13 L45 19 M19 45 L13 51" stroke="#FFC400" stroke-width="5"/>') }
+      ];
+      var STAR_COLORS = ["#FFC400", "#FFDD46", "#75F94C", "#53B5F9", "#E93323"];
+
+      /* ---------- DOM ---------- */
+      var board = document.getElementById("board");
+      var fxLayer = document.getElementById("fx");
+      var stage = document.getElementById("stage");
+      var scoreVal = document.getElementById("scoreVal");
+      var comboVal = document.getElementById("comboVal");
+      var comboPill = document.getElementById("comboPill");
+      var timeVal = document.getElementById("timeVal");
+      var timePill = document.getElementById("timePill");
+      var bestVal = document.getElementById("bestVal");
+      var cheer = document.getElementById("cheer");
+      var cheerTxt = document.getElementById("cheerTxt");
+      var muteBtn = document.getElementById("muteBtn");
+      var pauseBtn = document.getElementById("pauseBtn");
+      var startOverlay = document.getElementById("startOverlay");
+      var countOverlay = document.getElementById("countOverlay");
+      var countNum = document.getElementById("countNum");
+      var pauseOverlay = document.getElementById("pauseOverlay");
+      var endOverlay = document.getElementById("endOverlay");
+
+      document.getElementById("startFace").src = FACE_SRC;
+      document.getElementById("cheerFace").src = FACE_SRC;
+
+      var ICON_SOUND_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9 L4 15 L8 15 L14 20 L14 4 L8 9 Z" fill="#000"/><path d="M17 9 C18.5 10.5 18.5 13.5 17 15 M19.5 6.5 C22 9.5 22 14.5 19.5 17.5"/></svg>';
+      var ICON_SOUND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9 L4 15 L8 15 L14 20 L14 4 L8 9 Z" fill="#000"/><path d="M17 9 L22 15 M22 9 L17 15" stroke="#E93323"/></svg>';
+      var ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="#000"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>';
+      var ICON_PLAY = '<svg viewBox="0 0 24 24" fill="#000"><path d="M7 4.5 L20 12 L7 19.5 Z"/></svg>';
+      muteBtn.innerHTML = ICON_SOUND_ON;
+      pauseBtn.innerHTML = ICON_PAUSE;
+
+      /* ---------- Audio: small synth, unlocked by PLAY ---------- */
+      var audioCtx = null;
+      var muted = false;
+      function unlockAudio() {
+        if (!audioCtx) {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      }
+      function tone(freq, start, dur, type, vol, slideTo) {
+        if (!audioCtx || muted) return;
+        var t = audioCtx.currentTime + start;
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = type || "square";
+        osc.frequency.setValueAtTime(freq, t);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + dur + 0.05);
+      }
+      function sndFlip() { tone(520, 0, 0.09, "square", 0.07, 760); }
+      function sndMiss() { tone(220, 0, 0.14, "sawtooth", 0.07, 150); tone(160, 0.1, 0.16, "sawtooth", 0.06, 110); }
+      function sndMatch(combo) {
+        var base = 523 + (combo - 1) * 40;
+        tone(base, 0, 0.12, "square", 0.1);
+        tone(base * 1.25, 0.08, 0.12, "square", 0.1);
+        tone(base * 1.5, 0.16, 0.2, "square", 0.11);
+        tone(1900, 0.16, 0.1, "sine", 0.05);
+      }
+      function sndCount(last) { tone(last ? 880 : 440, 0, last ? 0.3 : 0.14, "square", 0.1); }
+      function sndEnd(win) {
+        if (win) { tone(523, 0, 0.14, "square", 0.1); tone(659, 0.12, 0.14, "square", 0.1); tone(784, 0.24, 0.14, "square", 0.1); tone(1047, 0.36, 0.3, "square", 0.11); }
+        else { tone(392, 0, 0.18, "square", 0.09); tone(330, 0.16, 0.18, "square", 0.09); tone(262, 0.32, 0.34, "square", 0.09); }
+      }
+      function sndTick() { tone(1050, 0, 0.05, "square", 0.05); }
+
+      /* ---------- Game state ---------- */
+      var GAME_SECONDS = 60;
+      var score = 0, combo = 0, moves = 0, pairs = 0;
+      var firstCard = null, lockBoard = false;
+      var running = false, paused = false, counting = false;
+      var endAt = 0, remainingMs = GAME_SECONDS * 1000, timerId = null, lastWholeSec = GAME_SECONDS;
+      var best = 0;
+      try { best = parseInt(localStorage.getItem("wahaMatchBest") || "0", 10) || 0; } catch (e) { best = 0; }
+      bestVal.textContent = best;
+
+      function shuffle(arr) {
+        for (var i = arr.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+        }
+        return arr;
+      }
+
+      function buildBoard() {
+        var deck = shuffle(ICONS.concat(ICONS).slice());
+        board.innerHTML = "";
+        deck.forEach(function (icon) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "card";
+          btn.dataset.icon = icon.name;
+          btn.setAttribute("aria-label", "Face-down card");
+          var back = '<div class="face back"><img src="' + FACE_SRC + '" alt="" /></div>';
+          var front = '<div class="face front">' + icon.svg + "</div>";
+          btn.innerHTML = '<div class="card-inner">' + back + front + "</div>";
+          board.appendChild(btn);
+        });
+      }
+
+      function updateHud() {
+        scoreVal.textContent = score;
+        comboVal.textContent = "×" + combo;
+        comboPill.classList.toggle("hot", combo >= 2);
+      }
+      function updateTime() {
+        var s = Math.max(0, Math.ceil(remainingMs / 1000));
+        timeVal.textContent = s;
+        timePill.classList.toggle("danger", running && s <= 10 && s > 0);
+      }
+
+      /* ---------- FX: ring, stars, dust ---------- */
+      function starSvg(color, size) {
+        return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24"><path d="M12 1 L15 8.5 L23 9.5 L17 14.5 L18.8 22.5 L12 18 L5.2 22.5 L7 14.5 L1 9.5 L9 8.5 Z" fill="' + color + '" stroke="#000" stroke-width="1.4"/></svg>';
+      }
+      function spawnFx(cardEl) {
+        var sr = stage.getBoundingClientRect();
+        var cr = cardEl.getBoundingClientRect();
+        var cx = cr.left - sr.left + cr.width / 2;
+        var cy = cr.top - sr.top + cr.height / 2;
+        var ring = document.createElement("div");
+        ring.className = "fx-ring";
+        ring.style.left = cx + "px"; ring.style.top = cy + "px";
+        fxLayer.appendChild(ring);
+        setTimeout(function () { ring.remove(); }, 600);
+        for (var i = 0; i < 6; i++) {
+          var st = document.createElement("div");
+          st.className = "fx-star";
+          var ang = (Math.PI * 2 * i) / 6 + Math.random() * 0.6;
+          var dist = 44 + Math.random() * 30;
+          st.style.left = cx + "px"; st.style.top = cy + "px";
+          st.style.setProperty("--dx", Math.cos(ang) * dist + "px");
+          st.style.setProperty("--dy", Math.sin(ang) * dist + "px");
+          st.innerHTML = starSvg(STAR_COLORS[i % STAR_COLORS.length], 13 + Math.random() * 8);
+          fxLayer.appendChild(st);
+          setTimeout(function (el) { el.remove(); }, 650, st);
+        }
+        for (var d = 0; d < 5; d++) {
+          var puff = document.createElement("div");
+          puff.className = "fx-dust";
+          var ang2 = Math.random() * Math.PI * 2;
+          var dist2 = 22 + Math.random() * 26;
+          var sz = 7 + Math.random() * 8;
+          puff.style.width = sz + "px"; puff.style.height = sz + "px";
+          puff.style.left = cx + "px"; puff.style.top = cy + "px";
+          puff.style.setProperty("--dx", Math.cos(ang2) * dist2 + "px");
+          puff.style.setProperty("--dy", Math.sin(ang2) * dist2 - 10 + "px");
+          fxLayer.appendChild(puff);
+          setTimeout(function (el) { el.remove(); }, 650, puff);
+        }
+      }
+
+      var cheerTimer = null;
+      function showCheer(points) {
+        cheerTxt.textContent = "MATCH! +" + points;
+        cheer.classList.remove("show");
+        void cheer.offsetWidth;
+        cheer.classList.add("show");
+        if (cheerTimer) clearTimeout(cheerTimer);
+        cheerTimer = setTimeout(function () { cheer.classList.remove("show"); }, 980);
+      }
+
+      /* ---------- Timer ---------- */
+      function startTimer() {
+        stopTimer();
+        endAt = Date.now() + remainingMs;
+        lastWholeSec = Math.ceil(remainingMs / 1000);
+        timerId = setInterval(function () {
+          remainingMs = endAt - Date.now();
+          var s = Math.max(0, Math.ceil(remainingMs / 1000));
+          if (s !== lastWholeSec) {
+            lastWholeSec = s;
+            if (s <= 5 && s > 0) sndTick();
+          }
+          updateTime();
+          if (remainingMs <= 0) { remainingMs = 0; updateTime(); endGame(false); }
+        }, 100);
+      }
+      function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+
+      function pauseGame() {
+        if (!running || paused) return;
+        paused = true;
+        remainingMs = Math.max(0, endAt - Date.now());
+        stopTimer();
+        pauseBtn.innerHTML = ICON_PLAY;
+        pauseBtn.setAttribute("aria-label", "Resume game");
+        pauseOverlay.hidden = false;
+      }
+      function resumeGame() {
+        if (!running || !paused) return;
+        paused = false;
+        pauseOverlay.hidden = true;
+        pauseBtn.innerHTML = ICON_PAUSE;
+        pauseBtn.setAttribute("aria-label", "Pause game");
+        startTimer();
+      }
+
+      /* ---------- Flow ---------- */
+      function resetGame() {
+        score = 0; combo = 0; moves = 0; pairs = 0;
+        firstCard = null; lockBoard = false;
+        remainingMs = GAME_SECONDS * 1000;
+        fxLayer.innerHTML = "";
+        buildBoard();
+        updateHud();
+        updateTime();
+      }
+      function startCountdown(done) {
+        counting = true;
+        countOverlay.hidden = false;
+        var steps = ["3", "2", "1", "GO!"];
+        var i = 0;
+        function next() {
+          if (i >= steps.length) { countOverlay.hidden = true; counting = false; done(); return; }
+          countNum.textContent = steps[i];
+          countNum.style.animation = "none";
+          void countNum.offsetWidth;
+          countNum.style.animation = "";
+          sndCount(i === steps.length - 1);
+          i++;
+          setTimeout(next, i === steps.length ? 450 : 620);
+        }
+        next();
+      }
+      function beginRun() {
+        startOverlay.hidden = true;
+        endOverlay.hidden = true;
+        resetGame();
+        startCountdown(function () {
+          running = true; paused = false;
+          pauseBtn.disabled = false;
+          pauseBtn.innerHTML = ICON_PAUSE;
+          startTimer();
+        });
+      }
+      function rankFor(p) {
+        if (p >= 8) return "MEMORY CHAMPION";
+        if (p >= 6) return "SHARP MIND";
+        if (p >= 4) return "GETTING THERE";
+        if (p >= 2) return "WARMING UP";
+        return "ROOKIE";
+      }
+      function endGame(cleared) {
+        if (!running) return;
+        running = false; paused = false;
+        stopTimer();
+        pauseBtn.disabled = true;
+        pauseBtn.innerHTML = ICON_PAUSE;
+        timePill.classList.remove("danger");
+        if (cleared) {
+          var bonus = Math.ceil(remainingMs / 1000) * 10;
+          score += bonus;
+          updateHud();
+        }
+        var isBest = score > best;
+        if (isBest) {
+          best = score;
+          try { localStorage.setItem("wahaMatchBest", String(best)); } catch (e) {}
+        }
+        bestVal.textContent = best;
+        document.getElementById("endTitle").textContent = cleared ? "ALL PAIRS FOUND" : "TIME UP";
+        document.getElementById("rankTag").textContent = "RANK: " + rankFor(pairs);
+        document.getElementById("finalScore").textContent = score;
+        document.getElementById("newBest").hidden = !isBest;
+        document.getElementById("statPairs").textContent = pairs + " of 8";
+        document.getElementById("statMoves").textContent = moves;
+        document.getElementById("statBest").textContent = best;
+        sndEnd(cleared || pairs >= 4);
+        setTimeout(function () { endOverlay.hidden = false; }, cleared ? 500 : 250);
+      }
+
+      /* ---------- Card taps (pointerdown) ---------- */
+      board.addEventListener("pointerdown", function (e) {
+        var card = e.target.closest(".card");
+        if (!card || !running || paused || counting || lockBoard) return;
+        if (card.classList.contains("flipped") || card.classList.contains("matched")) return;
+        e.preventDefault();
+        sndFlip();
+        card.classList.add("flipped");
+        card.setAttribute("aria-label", "Card showing " + card.dataset.icon);
+        if (!firstCard) { firstCard = card; return; }
+        moves++;
+        var a = firstCard, b = card;
+        if (a.dataset.icon === b.dataset.icon) {
+          combo++;
+          var points = 100 + (combo - 1) * 50;
+          score += points;
+          pairs++;
+          a.classList.add("matched"); b.classList.add("matched");
+          a.setAttribute("aria-label", "Matched " + a.dataset.icon);
+          b.setAttribute("aria-label", "Matched " + b.dataset.icon);
+          firstCard = null;
+          updateHud();
+          sndMatch(combo);
+          spawnFx(a); spawnFx(b);
+          showCheer(points);
+          if (pairs === 8) { lockBoard = true; setTimeout(function () { endGame(true); }, 650); }
+        } else {
+          combo = 0;
+          updateHud();
+          lockBoard = true;
+          sndMiss();
+          setTimeout(function () {
+            a.classList.remove("flipped"); b.classList.remove("flipped");
+            a.setAttribute("aria-label", "Face-down card");
+            b.setAttribute("aria-label", "Face-down card");
+            firstCard = null; lockBoard = false;
+          }, 780);
+        }
+      });
+
+      /* ---------- Buttons ---------- */
+      document.getElementById("playBtn").addEventListener("click", function () { unlockAudio(); beginRun(); });
+      document.getElementById("againBtn").addEventListener("click", function () { unlockAudio(); beginRun(); });
+      document.getElementById("resumeBtn").addEventListener("click", function () { unlockAudio(); resumeGame(); });
+      pauseBtn.addEventListener("click", function () {
+        if (!running) return;
+        if (paused) resumeGame(); else pauseGame();
+      });
+      muteBtn.addEventListener("click", function () {
+        muted = !muted;
+        muteBtn.innerHTML = muted ? ICON_SOUND_OFF : ICON_SOUND_ON;
+        muteBtn.setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+      });
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden && running && !paused) pauseGame();
+      });
+
+      buildBoard();
+      updateHud();
+      updateTime();
+    </script>
+  </body>
+</html>
