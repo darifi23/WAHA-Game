@@ -22,12 +22,16 @@
       }
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
       html, body { margin: 0; padding: 0; }
+      html { height: 100%; }
       body {
         font-family: "Space Grotesk", system-ui, sans-serif;
         font-weight: 700;
         color: var(--white);
         background: linear-gradient(180deg, #2a1e5c 0%, #17203f 100%);
         min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
         user-select: none;
         -webkit-user-select: none;
@@ -42,11 +46,17 @@
       }
       .wrap {
         max-width: 720px;
+        width: 100%;
         margin: 0 auto;
         padding: 16px 14px 28px;
+        padding-top: max(16px, env(safe-area-inset-top, 0px));
+        padding-bottom: max(28px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        justify-content: center;
+        gap: clamp(10px, 1.8dvh, 14px);
+        flex: 1 1 auto;
+        min-height: 0;
       }
 
       /* ---------- Header ---------- */
@@ -132,11 +142,18 @@
       }
 
       /* ---------- Board ---------- */
-      #stage { position: relative; }
+      #stage {
+        position: relative;
+        width: min(100%, calc(100dvh - 248px));
+        max-width: 100%;
+        margin-inline: auto;
+        flex: 0 1 auto;
+      }
       .board {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
-        gap: 10px;
+        gap: clamp(6px, 1.6vw, 10px);
+        width: 100%;
       }
       .card {
         aspect-ratio: 1 / 1;
@@ -359,6 +376,59 @@
         text-shadow: 0 2px 0 #000;
       }
       .new-best[hidden] { display: none; }
+
+      /* ---------- Phone fit: fill height, no scroll ---------- */
+      @media (max-width: 520px) {
+        .wrap {
+          padding-left: 12px;
+          padding-right: 12px;
+          padding-top: max(10px, env(safe-area-inset-top, 0px));
+          padding-bottom: max(12px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        }
+        .brand { font-size: clamp(30px, 8.6vw, 42px); }
+        .head-btns { gap: 8px; }
+        .round-btn { width: 44px; height: 44px; min-height: 44px; }
+        .round-btn svg { width: 22px; height: 22px; }
+        .hud { flex-wrap: nowrap; gap: 8px; }
+        .pill {
+          padding: 5px 10px 3px;
+          gap: 6px;
+          min-height: 40px;
+          flex: 1 1 0;
+          justify-content: center;
+        }
+        .pill .lbl { font-size: 11px; letter-spacing: 0.06em; }
+        .pill .val { font-size: 20px; }
+        .pill.time { margin-left: 0; }
+        .best-line { font-size: 13px; }
+        .best-line .val { font-size: 18px; }
+        #stage { width: min(100%, calc(100dvh - 218px)); }
+        .overlay { gap: 10px; padding: 16px 14px; }
+        .overlay .hero-face { width: clamp(84px, 24vw, 128px); }
+        .overlay p { font-size: 15px; }
+      }
+      @media (max-height: 700px) {
+        .overlay { gap: 8px; padding: 14px 12px; }
+        .overlay .hero-face { width: 96px; }
+        .overlay h2 { font-size: clamp(26px, 7vw, 36px); }
+        .overlay p { font-size: 14px; line-height: 1.35; }
+        .big-btn { font-size: 22px; min-height: 48px; padding: 9px 36px 6px; }
+        #cheer img { width: 96px; }
+      }
+      @media (max-height: 600px) {
+        .wrap { gap: 8px; }
+        .overlay .hero-face { width: 72px; }
+        .overlay h2 { font-size: 24px; }
+        .overlay p { font-size: 13px; }
+        .big-btn { font-size: 20px; min-height: 44px; }
+        .final-score { font-size: 36px; }
+        .stats { gap: 6px; }
+        .stat-row { padding: 6px 12px; font-size: 13px; }
+      }
+      /* Tall phones: spread the stack a little so it fills the screen */
+      @media (max-width: 520px) and (min-height: 760px) {
+        .wrap { gap: clamp(14px, 2.4dvh, 22px); }
+      }
 
       @media (prefers-reduced-motion: reduce) {
         .card-inner, #cheer.show, .count-num { animation-duration: 0.01s; transition-duration: 0.01s; }
